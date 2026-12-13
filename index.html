@@ -296,6 +296,11 @@ details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}summar
 <li>Shiau, J.-S., Liu, S.-H. &amp; Ho, C.-K. (2012). Effect of magnesium and aluminum oxides on fluidity of final blast furnace slag and its application. <i>Materials Transactions</i>, 53(8), 1449–1455.</li>
 <li>Jiao, K., Zhang, J., Chen, C., Liu, Z. &amp; Jiang, X. (2017). Operation characteristic of super-large blast furnace slag in China. <i>ISIJ International</i>, 57(6), 983–988.</li>
 <li>Proper MgO/Al₂O₃ ratio for high-Al₂O₃ BF slag (2020). <i>Journal of Iron and Steel Research International</i>, doi:10.1007/s42243-020-00402-3.</li>
+<li>Lan, C., Lyu, Q., Liu, X. et al. (2018). Comprehensive desulfurization and dealkalization capacity of blast furnace slag. <i>Transactions of the Indian Institute of Metals</i>, 71, 2243–2249. doi:10.1007/s12666-018-1355-3.</li>
+<li>Shen, F., Hu, X., Zheng, H., Jiang, X., Gao, Q., Han, H. &amp; Long, F. (2020). Proper MgO/Al₂O₃ ratio in blast-furnace slag: analysis of proper MgO/Al₂O₃ ratio based on observed data. <i>Metals</i>, 10(6), 784.</li>
+<li>Chang, Z.Y., Jiao, K.X., Zhang, J.L. &amp; Ning, X.J. (2019). Experimental investigation of relationship between enthalpy change and viscosity in blast furnace type slags. <i>ISIJ International</i>, 59(1), 39–45.</li>
+<li>Ma, X., Chen, M., Zhu, J., Xu, H., Wang, G. &amp; Zhao, B. (2018). Properties of low-MgO ironmaking blast furnace slags. <i>ISIJ International</i>, 58(8), 1402–1405.</li>
+<li>U.S. Federal Highway Administration, <i>User Guidelines for Waste and Byproduct Materials in Pavement Construction</i>: Blast furnace slag (sulphur 1–2%), via the Recycled Materials Resource Center, University of Wisconsin.</li>
 <li>Sulistiyono (2015), Gresik dolomite (MgO 19.6%, CaO 32.6%), as cited in Prosiding Semnastek, Universitas Muhammadiyah Jakarta.</li>
 <li>Nippon Steel Technical Report No. 94 (2006), sinter quality and BF operation (Muroran No. 2 BF productivity 2.37 t/d/m³).</li>
 </ol>
@@ -687,15 +692,27 @@ function sim(){
  $('k3').innerHTML=f(r.topNm3*P/24)+'<em>Nm³/h</em>';$('k3s').textContent=f(r.topNm3)+' Nm³/tHM · '+f(r.Ttop)+' °C';
  $('k4').innerHTML=f(r.Vmin)+'<em>Nm³/min</em>';$('k4s').textContent=f(r.r.V)+' Nm³/tHM · '+f(o.o2,1)+'% O₂';
  const al=[],B2=r.basic,al2=r.ox.Al2O3/r.slag*100,mg=r.ox.MgO/r.slag*100;
- if(B2<1.0)al.push(['warn',`Acid slag: CaO/SiO₂ = ${f(B2,2)}. Raise the sinter basicity or the sinter share; no limestone goes into the furnace.`]);
- else if(B2>1.25)al.push(['warn',`Basic slag: CaO/SiO₂ = ${f(B2,2)}. Liquidus rises. Lower the sinter basicity or add pellet or lump ore.`]);
- else al.push(['ok',`Slag CaO/SiO₂ = ${f(B2,2)} is inside the usual 1.0–1.25 window, with no limestone or dolomite in the furnace.`]);
+ // basicity: Lan et al. 2018 (≈1.0 best for S + alkali), Shen et al. 2020 (≈1.1 for η < 0.4 Pa·s), Chang et al. 2019 (1.10–1.15),
+ // Shiau et al. via Jiao et al. 2017 (1.2), Jiao et al. 2017 (large BFs run 1.16–1.21; Mg/Al rules given up to 1.3)
+ if(B2<1.0)al.push(['warn',`<b>Acid slag</b>: CaO/SiO₂ = ${f(B2,2)}, below 1.0. Lan et al. (2018) find desulphurisation and alkali removal best at about 1.0, and viscosity rises as the slag gets more acid. Raise the sinter basicity or the sinter share; no limestone goes into the furnace.`]);
+ else if(B2>1.3)al.push(['warn',`<b>Basic slag</b>: CaO/SiO₂ = ${f(B2,2)}, above 1.3. Large blast furnaces run at 1.16–1.21 (Jiao et al. 2017), and above about 1.3 the liquidus rises. Lower the sinter basicity or add pellet or lump ore.`]);
+ else if(B2>=1.1&&B2<=1.2)al.push(['ok',`CaO/SiO₂ = ${f(B2,2)}: in the 1.1–1.2 optimum. About 1.1 keeps slag viscosity below 0.4 Pa·s (Shen et al. 2020), 1.10–1.15 gives the best fluidity and thermal stability (Chang et al. 2019), and 1.2 gives the lowest liquidus (Shiau et al., cited by Jiao et al. 2017).`]);
+ else al.push(['ok',`CaO/SiO₂ = ${f(B2,2)}: inside the 1.0–1.3 working range (Lan et al. 2018; Jiao et al. 2017) but outside the 1.1–1.2 optimum. ${B2<1.1?'Fine for desulphurisation; viscosity is a little higher.':'Keep MgO/Al₂O₃ near 0.4 or more (Jiao et al. 2017).'}`]);
+ // MgO / Al2O3: J. Iron Steel Res. Int. 2020 (no ratio limit below 14% Al2O3; 0.40–0.50 at 15–17%), Jiao et al. 2017 (ratio vs Al2O3 and C/S),
+ // Kim et al. 2004 (lowest melting near 5% MgO at 10% Al2O3), Shen et al. 2020 (Al2O3 9–13% for low viscosity)
  const mgal=r.ox.MgO/r.ox.Al2O3;
- if(mg<5)al.push(['warn',`MgO in slag is ${f(mg,1)}% (MgO/Al₂O₃ ${f(mgal,2)}). That is too low: the slag gets viscous. Add Gresik dolomite to the sinter mix, or press “Tune slag”.`]);
- else if(mg>10)al.push(['warn',`MgO in slag is ${f(mg,1)}%: more than needed. It raises liquidus and slag volume; reduce the dolomite in the sinter.`]);
- else al.push(['ok',`MgO ${f(mg,1)}%, Al₂O₃ ${f(al2,1)}%, MgO/Al₂O₃ ${f(mgal,2)}: inside the usual window for a low-slag-volume furnace.`]);
- if(al2>16)al.push(['warn',`Al₂O₃ in slag is ${f(al2,1)}%. Most of it comes from coke ash (${f(r.K*COKE.Al2O3)} of ${f(r.ox.Al2O3)} kg). Keep MgO/Al₂O₃ around 0.4–0.5, raise PCI (low-Al₂O₃ ash) to cut coke, or dilute with more slag.`]);
- if(r.slag<200)al.push(['ok',`Low slag volume (${f(r.slag)} kg/tHM) comes from a lean, high-Fe burden. That is good for fuel rate and productivity; slag S stays at about ${f(r.SslagPct,1)}%.`]);
+ if(al2<14){
+  if(mg<5)al.push(['warn',`MgO ${f(mg,1)}% is below 5%. With Al₂O₃ at ${f(al2,1)}% the MgO/Al₂O₃ ratio itself is not critical (J. Iron Steel Res. Int. 2020), but bosh slag melts lowest near 5% MgO (Kim et al. 2004). Add Gresik dolomite to the sinter, or press “Tune slag”.`]);
+  else al.push(['ok',`MgO ${f(mg,1)}%, Al₂O₃ ${f(al2,1)}%, MgO/Al₂O₃ ${f(mgal,2)}. Below 14% Al₂O₃ the ratio is not critical (J. Iron Steel Res. Int. 2020); MgO is above the 5% at which bosh slag melts lowest (Kim et al. 2004), and Al₂O₃ is ${al2<=13?'inside':'close to'} the 9–13% that keeps viscosity low (Shen et al. 2020).`])}
+ else{
+  const req=Math.min(0.8,Math.max(0.3,(al2<15?0.33+(al2-12)*(0.47-0.33)/3:0.47+(al2-15)*(0.58-0.47)/3)+(1.2-B2)*1.35));
+  if(mgal<req-0.02)al.push(['warn',`MgO/Al₂O₃ = ${f(mgal,2)} is too low for ${f(al2,1)}% Al₂O₃ at CaO/SiO₂ ${f(B2,2)}: about ${f(req,2)} is needed (Jiao et al. 2017; 0.40–0.50 at 15–17% Al₂O₃ in J. Iron Steel Res. Int. 2020). Add Gresik dolomite to the sinter, or press “Tune slag”.`]);
+  else al.push(['ok',`MgO/Al₂O₃ = ${f(mgal,2)} meets the ${f(req,2)} needed for ${f(al2,1)}% Al₂O₃ at CaO/SiO₂ ${f(B2,2)} (Jiao et al. 2017; J. Iron Steel Res. Int. 2020).`])}
+ if(al2>17)al.push(['warn',`Al₂O₃ in slag is ${f(al2,1)}%, above the 15–17% range studied for high-alumina slags (J. Iron Steel Res. Int. 2020) and well above the 9–13% that keeps viscosity low (Shen et al. 2020). Most of it comes from coke ash (${f(r.K*COKE.Al2O3)} of ${f(r.ox.Al2O3)} kg): raise PCI to cut coke, or use a lower-ash coke.`]);
+ // slag volume and sulphur: Shiau et al. 2012, Ma et al. 2018; slag S 1–2% (FHWA User Guidelines)
+ {const LS=r.SslagPct/0.03;
+  if(r.SslagPct>2)al.push(['warn',`Slag volume ${f(r.slag)} kg/tHM carries ${f(r.Sload,1)} kg S/tHM, so the slag holds ${f(r.SslagPct,1)}% S, above the 1–2% usual for BF slag (FHWA). To keep 0.03% S in the hot metal the slag needs a sulphur partition of about ${f(LS)}; raise basicity and MgO, or cut the sulphur in coke.`]);
+  else al.push(['ok',`Slag volume ${f(r.slag)} kg/tHM. Less slag lowers fuel rate and raises productivity (Shiau et al. 2012), as long as fluidity and desulphurisation hold (Ma et al. 2018). The slag carries ${f(r.SslagPct,1)}% S, inside the 1–2% usual for BF slag (FHWA); keeping 0.03% S in the hot metal needs a sulphur partition of about ${f(LS)}.`])}
  if(r.Ttop<90)al.push(['warn',`Predicted top-gas temperature ${f(r.Ttop)} °C is low; the upper shaft would run cold or wet.`]);else if(r.Ttop>300)al.push(['warn',`Predicted top-gas temperature ${f(r.Ttop)} °C is high. In practice, burden moisture (not modelled) usually brings this down to about 150–250 °C.`]);
  if(r.RAFT<1950||r.RAFT>2350)al.push(['warn',`RAFT ${f(r.RAFT)} °C is outside about 1950–2350 °C.`]);
  $('alerts').innerHTML=al.map(([c,t])=>`<div class="alert ${c}">${t}</div>`).join('');
