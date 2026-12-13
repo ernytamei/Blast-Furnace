@@ -27,6 +27,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 </head>
 <body>
 <style>
@@ -37,7 +39,7 @@ nav.scroll{display:flex;gap:6px;margin-top:18px;padding-bottom:4px}nav a{flex:no
 <header class="band top" style="padding-bottom:12px"><div class="wrap">
 <h1>Blast furnace ironmaking simulator, Indonesian burden</h1>
 <p>Choose a production rate and a burden blend. The model is an overall Muchi (1967) mass balance closed with Rist's W-point and lower-zone heat balance, plus a Muchi–Yagi kinetic profile of the shaft. From these it works out hot metal, slag, off-gas, tuyere blast and coke rate, and sizes the furnace with Muchi's proportions. No limestone or dolomite goes into the furnace; flux only enters through the sinter, at the sinter plant.</p>
-<nav class="scroll" aria-label="Sections"><a href="#sim">Simulator</a><a href="#slag">Slag design</a><a href="#profiles">Axial profiles</a><a href="#explorer">3D cutaway</a><a href="#materials">Raw materials</a><a href="#model">Model</a><a href="#validate">Validation data</a><a href="#refs">References</a></nav>
+<nav class="scroll" aria-label="Sections"><a href="#explorer">3D cutaway</a><a href="#sim">Simulator</a><a href="#slag">Slag design</a><a href="#profiles">Axial profiles</a><a href="#bg">Baur–Glaessner</a><a href="#pellet">Pellet USCM</a><a href="#materials">Raw materials</a><a href="#model">Model</a><a href="#validate">Validation data</a><a href="#refs">References</a></nav>
 </div></header>
 
 <style>
@@ -60,7 +62,32 @@ details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}summar
 @media(max-width:980px){.sim{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.res{grid-template-columns:1fr}.geo{grid-template-columns:1fr}.geo svg{max-width:220px;margin:auto}}
 </style>
-<section class="band" id="sim" style="padding-top:16px"><div class="wrap sim">
+<style>
+.ex{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;margin-top:16px}
+.stage{position:relative;height:min(78vh,680px);min-height:420px;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 85%,#2c1607,#0c0e11 65%)}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.lab{position:absolute;left:0;top:0;font:500 12px/1.2 "IBM Plex Sans",sans-serif;color:#e9e6e1;background:rgba(12,14,17,.8);border:1px solid rgba(255,255,255,.22);padding:4px 8px;border-radius:6px;white-space:nowrap;pointer-events:none}.leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}@media(max-width:600px){.lab{font-size:10px;padding:2px 5px}}
+.lab.hl{border-color:#ff7417;color:#ffb27a}.lab.dim{opacity:.35}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#9ba0a8;font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.zl{display:flex;flex-direction:column;gap:6px;list-style:none;margin:0;padding:0}.zl button{width:100%;text-align:left;display:flex;gap:10px;align-items:center}.zl i{width:12px;height:12px;border-radius:3px;flex:none}
+.zinfo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:8px}.zinfo h3{font-size:20px}.zinfo p{margin:0}
+@media(max-width:820px){.ex{grid-template-columns:1fr}}
+</style>
+<section class="band" id="explorer" style="padding-top:16px"><div class="wrap">
+<h2 style="font-size:32px">3D furnace, cut in half</h2>
+<p class="lead">This is the furnace sized by the simulator below, drawn in metres and cut through its axis so you can see inside. Zone positions come from the model: the cohesive zone sits below the computed W point, and the tuyere and hearth sizes are the Muchi-proportioned ones. Layer thicknesses and particle motion are illustrative.</p>
+<div class="ex">
+<div>
+<div class="stage" id="stage"><div class="load" id="load">Loading 3D view…</div></div>
+<div class="ctl"><button id="vHalf" class="on" aria-pressed="true">Half (cut open)</button><button id="vFull" aria-pressed="false">Full</button><button id="play" class="on" aria-pressed="true">Pause flow</button><button id="front">Face the front</button></div>
+<p class="note">Drag to rotate; scroll or pinch to zoom. The half view labels each zone and size with arrows outside the furnace; the full view shows the outside only.</p>
+</div>
+<div><ul class="zl" id="zl"></ul><div class="zinfo" id="zinfo"></div></div>
+</div>
+</div></section>
+
+<section class="band bt" id="sim"><div class="wrap sim">
 <div class="panel" id="inputs">
 <h3>Set points</h3>
 <div class="note">Hot metal production, t/day</div>
@@ -145,29 +172,54 @@ details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}summar
 </div></section>
 
 <style>
-.ex{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;margin-top:16px}
-.stage{position:relative;height:min(78vh,680px);min-height:420px;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 85%,#2c1607,#0c0e11 65%)}
-.stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
-.lab{position:absolute;left:0;top:0;font:500 12px/1.2 "IBM Plex Sans",sans-serif;color:#e9e6e1;background:rgba(12,14,17,.8);border:1px solid rgba(255,255,255,.22);padding:4px 8px;border-radius:6px;white-space:nowrap;pointer-events:none}.leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}@media(max-width:600px){.lab{font-size:10px;padding:2px 5px}}
-.lab.hl{border-color:#ff7417;color:#ffb27a}.lab.dim{opacity:.35}
-.load{position:absolute;inset:0;display:grid;place-items:center;color:#9ba0a8;font-size:14px}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.zl{display:flex;flex-direction:column;gap:6px;list-style:none;margin:0;padding:0}.zl button{width:100%;text-align:left;display:flex;gap:10px;align-items:center}.zl i{width:12px;height:12px;border-radius:3px;flex:none}
-.zinfo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:8px}.zinfo h3{font-size:20px}.zinfo p{margin:0}
-@media(max-width:820px){.ex{grid-template-columns:1fr}}
+.bgw{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;margin-top:16px}
+.bgw svg,.pw svg{width:100%;height:auto;display:block}
+.pw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:20px;margin-top:16px}
+.pel{display:flex;flex-direction:column;align-items:center;gap:10px}
+.lg{display:flex;flex-wrap:wrap;gap:10px 16px;font-size:13px;color:var(--mute)}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.pbar{display:flex;height:22px;border-radius:6px;overflow:hidden;width:100%;border:1px solid var(--line)}.pbar span{display:block;height:100%}
+.rd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;font-size:14px;width:100%}.rd b{font-variant-numeric:tabular-nums}
+.lab2 label{display:block;font-size:14px;margin:8px 0}.lab2 input{width:100%}
+@media(max-width:900px){.bgw,.pw{grid-template-columns:1fr}}
 </style>
-<section class="band bt" id="explorer"><div class="wrap">
-<h2 style="font-size:32px">3D furnace, cut in half</h2>
-<p class="lead">This is the furnace sized above, drawn in metres and cut through its axis so you can see inside. Zone positions come from the model: the cohesive zone sits below the computed W point, and the tuyere and hearth sizes are the Muchi-proportioned ones. Layer thicknesses and particle motion are illustrative.</p>
-<div class="ex">
+<section class="band bt" id="bg"><div class="wrap">
+<h2 style="font-size:32px">Baur–Glaessner diagram with the furnace gas path</h2>
+<p class="lead">Phase boundaries of the Fe–O–C system (solid) and Fe–O–H system (dashed), from the same equilibrium constants the shaft model uses, with the Boudouard line. The orange path is the gas that the burden sees on its way down, CO/(CO+CO₂) against the burden temperature, taken from the axial solution above.</p>
+<div class="bgw">
+<div class="panel"><svg id="pBG" viewBox="0 0 760 480" role="img" aria-label="Baur–Glaessner diagram with the computed gas path"></svg>
+<div class="ctl"><button id="bgCO" class="on" aria-pressed="true">Fe–O–C (CO/CO₂)</button><button id="bgH2" class="on" aria-pressed="true">Fe–O–H (H₂/H₂O)</button><button id="bgPath" class="on" aria-pressed="true">Gas path</button></div></div>
+<div><div class="zinfo" id="bgInfo"></div>
+<p class="note">Reading the diagram: where the path lies above the FeO/Fe line, the gas can still reduce wüstite to iron, and the vertical distance to the line is the driving force (x − x* in R₁). The path closes in on the FeO/Fe line in the thermal reserve zone; that near-contact is the W point of the Rist diagram. Below the triple point wüstite is not stable and magnetite goes straight to iron; with Yagi's correlations the triple point falls at about 610 °C, a little above the 570 °C of most tables. Above the Boudouard line CO₂ would react with coke (solution loss).</p>
+<p class="note">Equilibrium constants: Yagi &amp; Muchi (1970) for CO; the H₂ lines are the CO lines combined with the water-gas shift constant of Moe (1962), within about 4 points of Yagi's K₅ used in the shaft model. Boudouard: ΔG° = 170 700 − 174.5 T J/mol.</p></div>
+</div></div></section>
+
+<section class="band bt" id="pellet"><div class="wrap">
+<h2 style="font-size:32px">Pellet reduction, three-interface shrinking core</h2>
+<p class="lead">One hematite pellet reduced through three concentric fronts at once: Fe₂O₃ → Fe₃O₄ → FeO → Fe. Each front has its own equilibrium and chemical resistance, and the gas diffuses in through the iron, wüstite and magnetite shells (Tsay, Ray &amp; Szekely 1976). Follow a pellet down this furnace, or run it in an isothermal lab.</p>
+<div class="ctl"><button id="pmF" class="on" aria-pressed="true">Down this furnace</button><button id="pmL" aria-pressed="false">Isothermal lab</button></div>
+<div class="pw">
+<div class="panel pel">
+<svg id="pPel" viewBox="0 0 300 300" style="max-width:320px" role="img" aria-label="Pellet cross-section with reduction fronts"></svg>
+<div class="lg"><span><i style="background:#b8bec6"></i>Fe</span><span><i style="background:#7a5236"></i>FeO</span><span><i style="background:#2e2f33"></i>Fe₃O₄</span><span><i style="background:#b5452b"></i>Fe₂O₃</span></div>
+<div class="pbar" id="pBar" aria-label="Phase fractions"></div>
+<div class="ctl" style="width:100%;align-items:center"><button id="pPlay" aria-pressed="false">▶ Play</button><input type="range" id="pScr" min="0" max="1000" value="1000" style="flex:1" aria-label="Time cursor"></div>
+<div class="rd" id="pRd"></div>
+</div>
 <div>
-<div class="stage" id="stage"><div class="load" id="load">Loading 3D view…</div></div>
-<div class="ctl"><button id="vHalf" class="on" aria-pressed="true">Half (cut open)</button><button id="vFull" aria-pressed="false">Full</button><button id="play" class="on" aria-pressed="true">Pause flow</button><button id="front">Face the front</button></div>
-<p class="note">Drag to rotate; scroll or pinch to zoom. The half view labels each zone and size with arrows outside the furnace; the full view shows the outside only.</p>
+<div class="panel"><svg id="pX" viewBox="0 0 640 360" role="img" aria-label="Reduction degree and front positions"></svg><p class="note" id="pNote"></p></div>
+<div class="panel lab2" id="pLab" hidden>
+<label>Temperature, °C <span id="lTv"></span><input type="range" id="lT" min="600" max="1100" step="10" value="900"></label>
+<label>CO, % <span id="lCOv"></span><input type="range" id="lCO" min="0" max="100" step="1" value="40"></label>
+<label>CO₂, % <span id="lCO2v"></span><input type="range" id="lCO2" min="0" max="40" step="1" value="0"></label>
+<label>H₂, % <span id="lH2v"></span><input type="range" id="lH2" min="0" max="100" step="1" value="0"></label>
+<label>Time, min <span id="ltv"></span><input type="range" id="lt" min="10" max="300" step="10" value="180"></label>
+<p class="note">The rest of the gas is N₂ (CO + CO₂ + H₂ is kept at or below 100%). Pressure 1 atm.</p></div>
+<div class="panel lab2"><label>Pellet diameter, mm <span id="pdv"></span><input type="range" id="pd" min="8" max="20" step="0.5" value="12"></label></div>
 </div>
-<div><ul class="zl" id="zl"></ul><div class="zinfo" id="zinfo"></div></div>
 </div>
+<p class="note" style="max-width:80ch">Rate constants, gas diffusivities and the pore structure of the product layers are the Yagi &amp; Muchi values used in the shaft model (k₁ = 347·exp(−3460/t) m/h for CO, k₅ for H₂, D<sub>s</sub> = D·ε·ξ), the same at all three fronts. H₂ reacts above 575 °C only, as in Yagi. Front radius r<sub>j</sub>/r<sub>p</sub> = (1 − X<sub>j</sub>)<sup>1/3</sup>; reduction degree R = X₁/9 + 2X₂/9 + 6X₃/9. The pellet is pure hematite here, so it differs from the burden average f<sub>s</sub> of the shaft model, which also contains sinter with 8% FeO and lump ore.</p>
 </div></section>
+
 
 <style>.mat h3{font-size:20px;margin-top:22px}.mat tr.pick td{background:color-mix(in srgb,var(--hot) 12%,transparent)}.mat tr.pick td:first-child{font-weight:500}.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--hot);color:#1a0d02;margin-left:6px}</style>
 <section class="band bt mat" id="materials"><div class="wrap">
@@ -196,40 +248,11 @@ details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}summar
 </tbody></table></div>
 </div></section>
 
-<style>.eqs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}.eqs .panel p{margin:6px 0}.eq{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:color-mix(in srgb,var(--line) 45%,transparent);border-radius:6px;padding:8px 10px;overflow-x:auto;white-space:pre}@media(max-width:820px){.eqs{grid-template-columns:1fr}}</style>
+<style>.eq.tex{font-family:inherit;font-size:15px;white-space:normal;overflow-x:auto;overflow-y:hidden;padding:10px 12px;margin:8px 0}.eq.tex .katex-display{margin:0}.eqs{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}.eqs .panel p{margin:6px 0}.eq{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:color-mix(in srgb,var(--line) 45%,transparent);border-radius:6px;padding:8px 10px;overflow-x:auto;white-space:pre}@media(max-width:820px){.eqs{grid-template-columns:1fr}}</style>
 <section class="band bt" id="model"><div class="wrap">
 <h2 style="font-size:32px">Model equations</h2>
-<p class="lead">This has two layers. The first is an overall steady-state balance per tonne of hot metal: Muchi 1967 §IV, closed with Rist's W-point and lower-zone heat balance. The second is a 1-D kinetic profile of the shaft using the Muchi (1967) and Yagi &amp; Muchi (1970a,b) rate equations. The limestone decomposition reaction (Muchi Eq. 36–46) is dropped, because no limestone is charged.</p>
-<div class="eqs">
-<div class="panel"><h3>1 · Iron and oxygen</h3><div class="eq">m_burden = Fe_HM / (0.995 · T.Fe_blend)
-O_Fe = 3·n(Fe₂O₃) + n(FeO) − n(Fe→slag)
-O_W  = n(Fe→HM)
-O_other = 2·n(Si) + n(Mn) + 2.5·n(P)</div><p class="note">HM: C 4.6%, Si 0.45%, S 0.03%. All P and 60% of Mn report to the metal.</p></div>
-<div class="panel"><h3>2 · Tuyere and raceway</h3><div class="eq">C_t = 2·n(O₂,blast) + n(H₂O,blast) + n(O,PCI) + n(H₂O,PCI)
-V_blast = (C_t − O_PCI) / (2f/22.414 + h/18015)</div><p class="note">Raceway gas holds no CO₂ or H₂O (Yagi &amp; Muchi 1970b §III).</p></div>
-<div class="panel"><h3>3 · Rist W point (chemical)</h3><div class="eq">(O_W − O_d) / (n_CO + n_H₂) = ω · η_eq(T_W)
-η_eq = K/(1+K),  K = exp(−2.642 + 2164/T)</div><p class="note">K is Muchi 1967 Eq. 18 (wüstite → iron).</p></div>
-<div class="panel"><h3>4 · Rist lower zone (thermal)</h3><div class="eq">Q_blast + H_solids(T_W) + 110.5·C_gas + 283·CO₂,W + 241.8·H₂O,W
-= 272·O_W + Q_Si,Mn,P + Q_moisture + Q_coal + H_HM + H_slag
-+ H_gas(T_W) + 0.6·Q_wall</div><p class="note">Equations 3 and 4 fix C_t and O_d. The whole-furnace heat balance then gives the top-gas temperature as an output. Burden heat capacities follow Yagi &amp; Muchi 1970a Eqs. 18–38.</p></div>
-<div class="panel"><h3>5 · Shaft rate equations</h3><div class="eq">R₁ CO indirect reduction     Yagi 1970b Eq. 2, K₁ Eqs. 14–18
-R₂ solution loss              Eq. 4, k₂ = 2.99·10¹³ e^(−80000/RT)
-R₅ H₂ indirect reduction      Eq. 10
-R₆ C + H₂O                    Eq. 12
-R₇ water-gas shift            Yagi 1970a Eqs. 6–8
-(R₄ limestone: not used)</div><p class="note">Particle sizes (ore 15 mm, coke 40 mm) and the voidage correlations come from Li et al. 2025 Table VI. Gas–solid h<sub>p</sub> uses Ranz's packed-bed equation (Yagi 1970a Eq. 13). Pressure drop uses Ergun (Muchi Eq. 74).</p></div>
-<div class="panel"><h3>6 · Shaft balances</h3><div class="eq">dn_i/dz = −A Σ ν_ij R_j          (gas moves up)
-cell heat exchange: Q = ε·C_min·(T_in − t_in)  (counter-flow)
-Ṁ_s c_s dt = Q + A dz Σ(−ΔH_j) R_j
-df_s/dz = A (R₁ + R₅ + R₃) / O₀</div><p class="note">Solved stockline → tuyere as one counter-current problem: solids are swept down with the current gas temperatures, gas is swept up with the new solid temperatures, and the species are relaxed between sweeps until the top-gas temperature and coke use stop changing. All reaction heat goes to the solids (α′ = 1, as in Muchi); the sensible heat of oxygen, carbon and water leaving the solid is handed to the gas, so energy is conserved cell by cell. Drying (100–120 °C) and melting (1350–1450 °C) use an apparent heat capacity; the latent heat of melting is set so the hot metal and slag leave with the same enthalpy as in the heat balance.</p>
-<div class="panel"><h3>7 · Furnace size (Muchi proportions)</h3><div class="eq">V_inner = P / productivity
-D_t/D_b = 0.668,  D_h/D_b = 0.904
-shaft 84.5°, bosh 81.7°
-belly = 0.25·D_b, hearth = 0.49·D_h
-Q_wall = (400·D_b + 1000·D_h + 100)·10³ kcal/h</div><p class="note">Ratios are the mean of Muchi Fig. 5 (B.F. A and D). The heat loss is Muchi Eq. 106. The default productivity of 2.37 t/m³·day is the Muroran No. 2 BF result from Nippon Steel Tech. Rep. 94.</p></div>
-<div class="panel"><h3>8 · Reduction potential ReP</h3><div class="eq">ReP = (2 + 2η_CO)·n_C + η_H₂·n_H − 2·n_O     (per kmol atom)
-at η = 0.5:  C = 3, H = 0.5, O = −2, N = 0</div><p class="note">From Shinotake 2014 (ISIJ Int. 54, 1546). It compares coke and PCI on reducing power rather than on mass. The extended form uses the model's own η<sub>CO</sub> and η<sub>H₂</sub>.</p></div>
-</div>
+<p class="lead">Three layers: an overall steady-state balance per tonne of hot metal (Muchi 1967 §IV, closed with Rist's W point and lower-zone heat balance); a 1-D kinetic model of the whole furnace with the Muchi and Yagi &amp; Muchi rate equations; and, on the same equilibrium constants, the Baur–Glaessner diagram and a three-interface shrinking-core pellet. The limestone reaction (Muchi Eq. 36–46) is dropped, because no limestone is charged.</p>
+<div class="eqs"><div class="panel"><h3>1 · Iron, burden and oxygen</h3><div class="eq tex">m_{Fe}^{HM}=1000-m_C-m_{Si}-m_S-m_{Mn}-m_P</div><div class="eq tex">B=\dfrac{m_{Fe}^{HM}/0.995-m_{Fe}^{ash}}{\mathrm{TFe}}</div><div class="eq tex">O_{Fe}=3n_{Fe_2O_3}+n_{FeO}-n_{FeO}^{slag},\qquad O_W=n_{Fe}^{HM},\qquad O_{oth}=2n_{Si}+n_{Mn}+2.5\,n_P</div><p class="note">Per tonne of hot metal (tHM), n in kmol. HM: C 4.6%, Si 0.45%, S 0.03%. All P and 60% of Mn report to the metal; 99.5% of Fe goes to the metal.</p></div><div class="panel"><h3>2 · Tuyere and raceway</h3><div class="eq tex">V=\dfrac{C_t-O_p-W_p}{a},\qquad a=\dfrac{2f}{22.414}+\dfrac{h}{18015}</div><div class="eq tex">C_g=C_t+O_d+O_{oth},\qquad H_{2,t}=H_{2,p}+W_p+n_W</div><p class="note">V is the blast volume (Nm³/tHM), C_t the carbon burnt to CO at the tuyeres (PCI included), f the O₂ fraction and h the humidity (g/Nm³). The raceway gas holds no CO₂ or H₂O and leaves at RAFT.</p></div><div class="panel"><h3>3 · Rist W point (chemical)</h3><div class="eq tex">\dfrac{O_W-O_d}{C_g+H_{2,t}}=\omega\,\eta_{eq}(T_W),\qquad \eta_{eq}=\dfrac{K_W}{1+K_W},\qquad K_W=\exp\!\left(-2.642+\dfrac{2164}{T_W}\right)</div><p class="note">K_W is Muchi 1967 Eq. 18 (wüstite → iron). Defaults T_W = 950 °C, ω = 0.92.</p></div><div class="panel"><h3>4 · Rist lower zone (thermal)</h3><div class="eq tex">\begin{aligned}&amp;Q_{blast}+H_{sol}(T_W)+110.5\,C_g+283.0\,O_{CO}+241.8\,O_{H_2}\\&amp;\quad=272.0\,O_W+910.7\,n_{Si}+385.2\,n_{Mn}+746\,n_P+241.8\,n_W+285.8\,W_p\\&amp;\qquad+Q_{dec}+H_{HM}+H_{slag}+H_{gas}(T_W)+0.6\,Q_{loss}\end{aligned}</div><div class="eq tex">Q_{dry}=2.442\,m_{H_2O},\qquad m_{H_2O}=\dfrac{B\,w_B}{1-w_B}+\dfrac{K\,w_K}{1-w_K}</div><p class="note">MJ/tHM. Equations 3 and 4 fix C_t and O_d. The whole-furnace heat balance (with drying, Q_dry) then gives the top-gas temperature. H_HM = 1170 + 0.85(T_HM − 1500); H_slag = 1750 + 1.17(T_slag − 1500).</p></div><div class="panel"><h3>5 · Shaft rate equations</h3><div class="eq tex">R_1=\dfrac{\pi d_p^2\,\phi\,N_o\,\dfrac{273p}{22.4\,t}\,(x-x^*)}{\dfrac{1}{k_f}+\dfrac{d_p}{2}\,\dfrac{(1-f_s)^{-1/3}-1}{D_s}+\dfrac{1}{k_1\left(1+1/K_1\right)(1-f_s)^{2/3}}},\qquad x^*=\dfrac{x+y}{1+K_1}</div><div class="eq tex">k_1=347\,e^{-3460/t},\qquad R_2=\dfrac{\pi d_c^2\,\phi\,N_c\,\dfrac{273p}{22.4\,t}\,y}{\dfrac{1}{k_{f2}}+\dfrac{6}{d_c\,\rho_c\,E_2\,k_2}},\qquad k_2=2.99\times10^{13}\,e^{-80000/Rt}</div><div class="eq tex">R_3=4.66\times10^{4}\,e^{-53300/Rt}\cdot0.078\cdot\dfrac{6(1-\varepsilon_c)}{\phi\,d_c}\,C_{FeO}^2</div><p class="note">R₅ (H₂) has the form of R₁; R₆ (C + H₂O) the form of R₂; R₇ is the water-gas shift (Yagi 1970a Eqs. 6–8). R₄, limestone, is not used. Ore 15 mm and coke 40 mm (Li et al. 2025); h_p from Ranz; pressure drop from Ergun.</p></div><div class="panel"><h3>6 · Shaft balances</h3><div class="eq tex">\dfrac{dG_{CO}}{dz}=A\,(R_1-2R_2-R_3-R_6+R_7),\qquad \dfrac{dG_{CO_2}}{dz}=A\,(-R_1+R_2-R_7)</div><div class="eq tex">\dfrac{df_s}{dz}=\dfrac{A\,(R_1+R_5+R_3)}{O_0},\qquad \dfrac{dC_c}{dz}=-A\,M_C\,(R_2+R_3+R_6)</div><div class="eq tex">Q=\epsilon\,C_{min}\,(T_{in}-t_{in}),\qquad \epsilon=\dfrac{1-e^{-NTU(1-C_r)}}{1-C_r\,e^{-NTU(1-C_r)}}</div><div class="eq tex">C_s\,(t_{i+1}-t_i)=Q_i+Q_{r,i},\qquad H_g(i)=H_g(i+1)-Q_i-Q_{w,i}+\Delta S_i</div><p class="note">z runs down from the stockline; gas moves up. Solved stockline → tuyere as one counter-current problem. All reaction heat goes to the solids; ΔS, the sensible heat of oxygen, carbon and water leaving the solid, goes to the gas, so energy is conserved cell by cell. Drying (100–120 °C) and melting (1350–1450 °C) use an apparent heat capacity.</p></div><div class="panel"><h3>7 · Furnace size (Muchi proportions)</h3><div class="eq tex">V_{inner}=\dfrac{P}{\pi_{prod}},\qquad \dfrac{D_t}{D_b}=0.668,\qquad \dfrac{D_h}{D_b}=0.904</div><div class="eq tex">h_{belly}=0.25\,D_b,\qquad h_{hearth}=0.49\,D_h,\qquad \theta_{shaft}=84.5^\circ,\qquad \theta_{bosh}=81.7^\circ</div><div class="eq tex">Q_{loss}=\left(400\,D_b+1000\,D_h+100\right)\times10^{3}\ \mathrm{kcal/h}</div><p class="note">Ratios are the mean of Muchi Fig. 5 (B.F. A and D); heat loss is Muchi Eq. 106. Default productivity 2.37 t/m³·day (Muroran No. 2, Nippon Steel Tech. Rep. 94).</p></div><div class="panel"><h3>8 · Reduction potential ReP</h3><div class="eq tex">\mathrm{ReP}=\dfrac{w_C}{M_C}\,(2+2\eta_{CO})+\dfrac{w_H}{M_H}\,\eta_{H_2}-2\,\dfrac{w_O}{M_O}</div><p class="note">Shinotake et al. 2014 (ISIJ Int. 54, 1546). At η = 0.5: C = 3, H = 0.5, O = −2, N = 0 per kmol of atoms.</p></div><div class="panel"><h3>9 · Baur–Glaessner diagram</h3><div class="eq tex">\left.\dfrac{CO}{CO+CO_2}\right|_{eq}=\dfrac{1}{1+K_j(T)},\qquad K_{H_2}=\dfrac{K_{CO}}{K_{wgs}},\qquad K_{wgs}=\exp\!\left(-4.33+\dfrac{4577.8}{T}\right)</div><div class="eq tex">K_{Fe_3O_4/FeO}=e^{\,2.13-2050/T},\qquad K_{FeO/Fe}=e^{-2.642+2164/T},\qquad K_{Fe_3O_4/Fe}=e^{-0.7625+543.3/T}</div><div class="eq tex">K_B=\exp\!\left(-\dfrac{170700-174.5\,T}{RT}\right),\qquad x_{CO}=\dfrac{-K_B+\sqrt{K_B^2+4K_B\,p}}{2p}</div><p class="note">Yagi &amp; Muchi correlations for CO; H₂ through the water-gas shift constant of Moe (1962). With these correlations the triple point falls at about 610 °C. Boudouard at the CO + CO₂ partial pressure p.</p></div><div class="panel"><h3>10 · Pellet, three-interface shrinking core</h3><div class="eq tex">\xi_j=\dfrac{r_j}{r_p}=(1-X_j)^{1/3},\qquad R=\dfrac{X_1}{9}+\dfrac{2X_2}{9}+\dfrac{6X_3}{9}</div><div class="eq tex">G_0=\left[\dfrac{1}{k_f}+\dfrac{r_p(1-\xi_3)}{D_s\,\xi_3}\right]^{-1},\qquad g_2=\dfrac{D_s\,\xi_2\xi_3}{r_p(\xi_3-\xi_2)},\qquad g_1=\dfrac{D_s\,\xi_1\xi_2}{r_p(\xi_2-\xi_1)},\qquad a_j=\xi_j^2\,k_c\left(1+\dfrac{1}{K_j}\right)</div><div class="eq tex">\begin{aligned}G_0(C_b-C_3)&amp;=a_3(C_3-C_{e3})+g_2(C_3-C_2)\\g_2(C_3-C_2)&amp;=a_2(C_2-C_{e2})+g_1(C_2-C_1)\\g_1(C_2-C_1)&amp;=a_1(C_1-C_{e1})\end{aligned}</div><div class="eq tex">\dfrac{dX_j}{dt}=\dfrac{3\,a_j\,(C_j-C_{ej})}{r_p\,\rho_{Fe}\,\Delta_j},\qquad \Delta_1=\tfrac16,\ \Delta_2=\tfrac13,\ \Delta_3=1</div><p class="note">Fronts 1 = Fe₂O₃/Fe₃O₄, 2 = Fe₃O₄/FeO, 3 = FeO/Fe (Tsay, Ray &amp; Szekely 1976). CO and H₂ react in parallel at every front with the Yagi &amp; Muchi k_c, D_s and k_f of R₁ and R₅.</p></div></div>
 <details><summary>What this model does not include</summary><p class="note" style="max-width:74ch">The model is 1-D: the cohesive zone is a horizontal band, not the inverted V of a real furnace, and there is no radial gas distribution, deadman flow or raceway geometry. The raceway enters as a boundary (gas at RAFT). There is no sulphur partition model, and Si in the hot metal is fixed. Profiles have not been fitted to plant probe data. The geometry uses Muchi's two furnaces' proportions, not a design calculation. Treat the results as teaching estimates.</p></details>
 </div></section>
 
@@ -571,6 +594,70 @@ function axial(o,res,dz){
   dP:(P[iEnd]-P[0])/1000,dPfull:(P[iLast]-P[0])/1000,lz,full:!!iFull};
 }
 
+// ---- equilibrium constants shared by the shaft model, the Baur–Glaessner diagram and the pellet USCM ----
+// K = CO2/CO (or H2O/H2) at equilibrium. CO: Yagi & Muchi (1970); H2: from the CO steps and the water-gas
+// shift constant of Moe (1962), so both systems share one triple point.
+// Triple point (Fe3O4/FeO = FeO/Fe) of these CO correlations: 2.13 − 2050/t = −2.642 + 2164/t → t ≈ 883 K (610 °C).
+const T_TRIPLE=4214/4.772;
+const KWGS=t=>Math.exp(-4.33+4577.8/t); // CO + H2O = CO2 + H2
+const EQ={
+ CO:[t=>Math.exp(4.91+6235/t),                                   // 3Fe2O3 + CO = 2Fe3O4 + CO2
+     t=>t<=848?Math.exp(-0.7625+543.3/t):Math.exp(2.13-2050/t),   // Fe3O4 + CO = 3FeO + CO2 (below 575 °C: Fe3O4 → Fe)
+     t=>t<=848?Math.exp(-0.7625+543.3/t):Math.exp(-2.642+2164/t)],// FeO + CO = Fe + CO2
+ H2:[0,1,2].map(j=>t=>EQ.CO[j](t)/KWGS(t))}; // H2 steps from the CO steps and the shift equilibrium (within ~4 points of Yagi's K5)
+// Boudouard C + CO2 = 2CO: ΔG° = 170 700 − 174.5 T J/mol; returns CO/(CO+CO2) at total CO+CO2 pressure p (atm)
+function boudouardCO(t,p){const K=Math.exp(-(170700-174.5*t)/(8.314*t));return (-K+Math.sqrt(K*K+4*K*p))/(2*p)}
+
+// ---- three-interface unreacted shrinking core model (Tsay, Ray & Szekely 1976 network) ----
+// Fronts: 1 = Fe2O3/Fe3O4 (innermost), 2 = Fe3O4/FeO, 3 = FeO/Fe (outermost). X_j = fraction of the iron that has
+// passed front j; r_j/r_p = (1 − X_j)^(1/3); R = X1/9 + 2X2/9 + 6X3/9. CO and H2 react in parallel at every front.
+// Kinetics and diffusion use the same Yagi & Muchi constants as R1/R5 in the shaft model.
+function uscmRates(X,st,p){
+ const r0=p.dp/2,ep=p.ep??0.25,epsv=0.53+0.47*ep,xi=0.04+0.238*epsv,t=st.t,T=st.T,P=st.P;
+ const Ct=273*P/(22.4*t),M=st.x*28+st.y*44+st.w*2+st.v*18+(1-st.x-st.y-st.w-st.v)*28;
+ const rho=M/22.414*273.15/T*P,mu=4.960e-3*T**1.5/(T+103)/3600,Re=p.dp*(st.u||0.5)*rho/mu;
+ const xs=X.map(v=>Math.cbrt(Math.max(0,1-v)));
+ const Dl=[1,2,3].map(()=>0);
+ const out=[0,0,0];
+ const gases=[{k:'CO',b:st.x,o:st.y,D:2.592e-6*(T<848?T**1.78:T**2)/P,Ds:2.592e-6*(t<848?t**1.78:t**2)/P*epsv*xi,kc:347*Math.exp(-3460/t),on:true},
+              {k:'H2',b:st.w,o:st.v,D:3.960e-6*T**1.78/P,Ds:3.960e-6*t**1.78/P*epsv*xi,kc:82.50*t*Math.exp(-15300/(1.987*t)),on:t>=848}];
+ for(const g of gases){if(!g.on||g.b<=0)continue;
+  const kf=g.D/p.dp*(2+0.55*Math.sqrt(Re)*Math.cbrt(mu/(rho*g.D/3600)));
+  const Cb=g.b*Ct,S=(g.b+g.o)*Ct,Ce=EQ[g.k].map(f=>S/(1+f(t)));
+  const a=[0,1,2].map(j=>xs[j]**2*g.kc*(1+1/EQ[g.k][j](t)));
+  const cond=(xa,xb)=>xa<1e-6?0:xb-xa<1e-9?1e9:g.Ds*xa*xb/(r0*(xb-xa)); // a front at the centre has no area
+  const B3=xs[2]<1e-9?1e12:r0*(1-xs[2])/(g.Ds*xs[2]),G0=1/(1/kf+B3),g2=cond(xs[1],xs[2]),g1=cond(xs[0],xs[1]);
+  // tridiagonal system for interface concentrations C3, C2, C1
+  const e=1e-9;const A=[[G0+a[2]+g2+e,-g2,0],[-g2,g2+a[1]+g1+e,-g1],[0,-g1,g1+a[0]+e]],bb=[G0*Cb+a[2]*Ce[2]+e*Cb,a[1]*Ce[1]+e*Cb,a[0]*Ce[0]+e*Cb];
+  for(let k=1;k<3;k++){const f=A[k][k-1]/A[k-1][k-1];A[k][k]-=f*A[k-1][k];bb[k]-=f*bb[k-1]}
+  const C=[0,0,0];C[2]=bb[2]/A[2][2];C[1]=(bb[1]-A[1][2]*C[2])/A[1][1];C[0]=(bb[0]-A[0][1]*C[1])/A[0][0];
+  // C = [C3, C2, C1] (outer → inner)
+  out[2]+=Math.max(0,a[2]*(C[0]-Ce[2]));out[1]+=Math.max(0,a[1]*(C[1]-Ce[1]));out[0]+=Math.max(0,a[0]*(C[2]-Ce[0]))}
+ return out} // kmol O removed per m² of pellet surface per hour at fronts 1, 2, 3
+function uscm(state,tEnd,p){
+ // state(tau) → {t, T (K), x, y, w, v (mole fractions), P (atm), u (m/s)}; tau in hours
+ const rhoFe=(p.rhoP??3930)*(p.wFe2O3??0.95)*2/159.69,r0=p.dp/2,dO=[1/6,1/3,1],X=[0,0,0],out=[];let tau=0;
+ const push=st=>out.push({tau,X1:X[0],X2:X[1],X3:X[2],R:X[0]/9+2*X[1]/9+6*X[2]/9,st});
+ push(state(0));
+ while(tau<tEnd-1e-9){const st=state(tau),N=uscmRates(X,st,p),d=N.map((n,j)=>3*n/(r0*rhoFe*dO[j]));
+  if(!d.every(isFinite))break;const m=Math.max(...d,1e-9),dt=Math.min(tEnd-tau,p.dtMax??0.02,0.01/m);
+  for(let j=0;j<3;j++)X[j]=Math.min(1,X[j]+d[j]*dt);X[1]=Math.min(X[1],X[0]);X[2]=Math.min(X[2],X[1]);tau+=dt;
+  if(out.length<4000&&(tau-out[out.length-1].tau>=(p.dtOut??0.01)||tau>=tEnd-1e-9))push(state(tau))}
+ return out}
+
+
+// follow one pellet down the furnace: gas and temperature from the axial solution, time from the burden descent
+// rate (bulk volume flow / cross-section). Stops where the burden starts to melt.
+function uscmPath(o,res,a,p){
+ const tph=o.P/24,Vs=tph*(res.B/1900+res.K/500),pts=a.pts.filter(q=>!q.lower),zEnd=a.full&&a.lz&&a.lz.zMelt1?a.lz.zMelt1:pts[pts.length-1].z;
+ const P=[];let tau=0;
+ for(let i=0;i<pts.length;i++){const q=pts[i];if(i>0){const A=Math.PI*((q.D+pts[i-1].D)/2)**2/4;tau+=A*(q.z-pts[i-1].z)/Vs}P.push({...q,tau});if(q.z>=zEnd)break}
+ const state=tt=>{let i=1;while(i<P.length-1&&P[i].tau<tt)i++;const A=P[i-1],B=P[i],f=B.tau>A.tau?Math.min(1,Math.max(0,(tt-A.tau)/(B.tau-A.tau))):0,L=k=>A[k]+(B[k]-A[k])*f;
+  return {t:L('t')+273.15,T:L('T')+273.15,x:L('CO'),y:L('CO2'),w:L('H2'),v:L('H2O'),P:L('P'),u:L('u'),z:L('z'),fs:L('fs')}};
+ const out=uscm(state,P[P.length-1].tau,{dtOut:P[P.length-1].tau/300,...p});
+ return {out,tEnd:P[P.length-1].tau,zEnd,path:P}}
+
+
 const $=id=>document.getElementById(id);
 const f=(x,n=0)=>(+x).toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n});
 const IN=['s','p','Bs','dol','pci','Tb','o2','prod','omega','TW','hum','etaH2','Thm','wB','wK'];
@@ -641,7 +728,7 @@ function afterAxial(o,r,a){const G=r.G;
  $('wcheck').className='alert '+(okW?'ok':'warn');
  $('wcheck').innerHTML=a.end.fs>=0.333?`Kinetic model reaches wüstite (W point) at ${f(a.end.z,1)} m below the stockline, at ${f(a.end.t)} °C with gas η<sub>CO</sub> ${f(W.eta,3)}. Rist assumes ${f(o.TW)} °C and ω·η<sub>eq</sub> = ${f(W.etaRist,3)}${okW?'; the two agree.':'; the difference is worth checking.'}`:`The burden reaches 1100 °C before reaching wüstite (f<sub>s</sub> = ${f(a.end.fs,2)} at ${f(a.end.z,1)} m). The upper shaft is hot relative to the Rist assumptions; try a lower T<sub>W</sub> or more PCI.`;
  drawLong(r,a,o);
- const lz=a.lz;$('lzNote').textContent=a.full?`one counter-current solve, stockline → tuyere · kinetic top gas ${f(lz.TtopKin)} °C (heat balance ${f(r.Ttop)}) · coke gasified in shaft ${f(lz.cokeUsed)} kg/tHM (Rist ${f(lz.target)}) · cohesive zone ${f(lz.zMelt1,1)}–${f(lz.zMelt2,1)} m · burden at tuyere ${f(lz.tN)} °C${lz.chg>20?` · still oscillating near ${f(lz.zOsc,1)} m, treat as approximate`:''}${lz.TtopKin<100?' · kinetic top gas below 100 °C: the burden would not dry fully, outside the model range':''}`:'the whole-furnace solve did not converge for these set points: upper shaft only';
+ setTimeout(()=>{try{drawBG();if(PEL.mode==='F')pelRun()}catch(e){console.error(e)}},0);const lz=a.lz;$('lzNote').textContent=a.full?`one counter-current solve, stockline → tuyere · kinetic top gas ${f(lz.TtopKin)} °C (heat balance ${f(r.Ttop)}) · coke gasified in shaft ${f(lz.cokeUsed)} kg/tHM (Rist ${f(lz.target)}) · cohesive zone ${f(lz.zMelt1,1)}–${f(lz.zMelt2,1)} m · burden at tuyere ${f(lz.tN)} °C${lz.chg>20?` · still oscillating near ${f(lz.zOsc,1)} m, treat as approximate`:''}${lz.TtopKin<100?' · kinetic top gas below 100 °C: the burden would not dry fully, outside the model range':''}`:'the whole-furnace solve did not converge for these set points: upper shaft only';
  if(window.rebuild)rebuild(G,r,a,o);
  $('zinfo').innerHTML=zoneText(zi);
 }
@@ -724,6 +811,105 @@ const ZONES=[
  {k:'dead',n:'Deadman',c:'#3a3c40'},{k:'race',n:'Tuyeres & raceway',c:'#ff7417'},{k:'hearth',n:'Hearth (hot metal + slag)',c:'#ffb347'}];
 let zi=0;
 $('zl').innerHTML=ZONES.map((z,i)=>`<li><button data-z="${i}"><i style="background:${z.c}"></i>${z.n}</button></li>`).join('');
+
+// ---------- Baur–Glaessner diagram ----------
+const BGV={CO:true,H2:true,path:true};
+function drawBG(){const L=LAST;const sv=$('pBG');if(!sv)return;
+ const W=760,H=480,ml=58,mr=18,mt=18,mb=46,pw=W-ml-mr,ph=H-mt-mb,T0=400,T1=1300;
+ const X=T=>ml+(T-T0)/(T1-T0)*pw,Y=c=>mt+(1-c/100)*ph,pc=K=>100/(1+K);
+ const line=(fn,a,b,st)=>{let d='';for(let T=a;T<=b+0.01;T+=5){const v=fn(T+273.15);if(!isFinite(v))continue;d+=(d?'L':'M')+X(T).toFixed(1)+','+Y(Math.min(100,Math.max(0,v))).toFixed(1)}return `<path d="${d}" fill="none" ${st}/>`};
+ let s='';
+ // phase fields (CO system) as light fills
+ const Tt=T_TRIPLE-273.15,lo=EQ.CO[2],hi1=EQ.CO[1];
+ // below the triple point magnetite goes straight to iron (Yagi's low-temperature correlation)
+ const fe=T=>T<Tt?pc(Math.exp(-0.7625+543.3/(T+273.15))):pc(lo(T+273.15)),m=T=>T<Tt?fe(T):pc(hi1(T+273.15));
+ const Ts=[];for(let T=T0;T<=T1;T+=5)Ts.push(T);Ts.push(Tt);Ts.sort((a,b)=>a-b);
+ const dFe='M'+X(T0)+','+Y(100)+Ts.map(T=>'L'+X(T).toFixed(1)+','+Y(fe(T)).toFixed(1)).join('')+'L'+X(T1)+','+Y(100)+'Z';
+ const Tw=Ts.filter(T=>T>=Tt),dFeO='M'+Tw.map(T=>X(T).toFixed(1)+','+Y(fe(T)).toFixed(1)).join('L')+Tw.slice().reverse().map(T=>'L'+X(T).toFixed(1)+','+Y(m(T)).toFixed(1)).join('')+'Z';
+ const dM='M'+X(T0)+','+Y(0)+Ts.map(T=>'L'+X(T).toFixed(1)+','+Y(m(T)).toFixed(1)).join('')+'L'+X(T1)+','+Y(0)+'Z';
+ const pcH=(j,T)=>pc((j===2&&T<Tt?Math.exp(-0.7625+543.3/(T+273.15)):EQ.CO[j](T+273.15))/KWGS(T+273.15));
+ if(BGV.CO)s+=`<path d="${dFe}" fill="#b8bec6" opacity=".28"/><path d="${dFeO}" fill="#7a5236" opacity=".22"/><path d="${dM}" fill="#2e2f33" opacity=".12"/>`;
+ // grid and axes
+ for(let c=0;c<=100;c+=10)s+=`<line x1="${ml}" x2="${ml+pw}" y1="${Y(c)}" y2="${Y(c)}" stroke="var(--line)" stroke-width="${c%50?0.5:1}"/><text x="${ml-6}" y="${Y(c)+4}" font-size="11" text-anchor="end" fill="var(--mute)">${c}</text>`;
+ for(let T=T0;T<=T1;T+=100)s+=`<line x1="${X(T)}" x2="${X(T)}" y1="${mt}" y2="${mt+ph}" stroke="var(--line)" stroke-width="0.5"/><text x="${X(T)}" y="${mt+ph+16}" font-size="11" text-anchor="middle" fill="var(--mute)">${T}</text>`;
+ s+=`<text x="${ml+pw/2}" y="${H-8}" font-size="12" text-anchor="middle" fill="var(--ink)">Temperature, °C</text><text transform="translate(16 ${mt+ph/2}) rotate(-90)" font-size="12" text-anchor="middle" fill="var(--ink)">CO/(CO+CO₂) or H₂/(H₂+H₂O), %</text>`;
+ // CO boundaries
+ const ln=(fn,a,b,st)=>{let d='';const n=Math.ceil((b-a)/5);for(let k=0;k<=n;k++){const T=a+(b-a)*k/n,v=fn(T);d+=(d?'L':'M')+X(T).toFixed(1)+','+Y(Math.min(100,Math.max(0,v))).toFixed(1)}return `<path d="${d}" fill="none" ${st}/>`};
+ if(BGV.CO){s+=ln(fe,T0,T1,'stroke="var(--ink)" stroke-width="2"')+ln(m,Tt,T1,'stroke="var(--ink)" stroke-width="2"')+ln(T=>pc(EQ.CO[0](T+273.15))+0.6,T0,T1,'stroke="var(--ink)" stroke-width="1" stroke-dasharray="2 3"');
+  s+=`<text x="${X(1150)}" y="${Y(fe(1150))-30}" font-size="15" font-weight="700" fill="var(--ink)">Fe</text><text x="${X(1000)}" y="${Y((fe(1000)+m(1000))/2)+5}" font-size="15" font-weight="700" fill="var(--ink)">FeO</text><text x="${X(800)}" y="${Y(15)}" font-size="15" font-weight="700" fill="var(--ink)">Fe₃O₄</text><text x="${X(1210)}" y="${Y(2)}" font-size="11" fill="var(--mute)">Fe₂O₃ (≈ 0% CO)</text><circle cx="${X(Tt)}" cy="${Y(fe(Tt))}" r="3.5" fill="var(--ink)"/><text x="${X(Tt)-6}" y="${Y(fe(Tt))+16}" font-size="10" text-anchor="end" fill="var(--mute)">triple point ${f(Tt)} °C</text>`}
+ if(BGV.H2)s+=ln(T=>pcH(2,T),T0,T1,'stroke="#2f7fd8" stroke-width="2" stroke-dasharray="7 4"')+ln(T=>pcH(1,T),Tt,T1,'stroke="#2f7fd8" stroke-width="2" stroke-dasharray="7 4"')+`<text x="${X(1280)}" y="${Y(pcH(2,1280))-6}" font-size="11" text-anchor="end" fill="#2f7fd8">FeO/Fe, H₂</text><text x="${X(1280)}" y="${Y(pcH(1,1280))-6}" font-size="11" text-anchor="end" fill="#2f7fd8">Fe₃O₄/FeO, H₂</text>`;
+ // Boudouard at 1 atm and at the furnace CO+CO2 partial pressure
+ let pBd=1;if(L&&L.a&&L.a.end){const q=L.a.pts.find(q=>q.z>=L.a.end.z)||L.a.pts[0];pBd=Math.max(0.05,q.P*(q.CO+q.CO2))}
+ s+=line(t=>100*boudouardCO(t,1),T0,T1,'stroke="#3a9d5d" stroke-width="1.5"')+line(t=>100*boudouardCO(t,pBd),T0,T1,'stroke="#3a9d5d" stroke-width="1.5" stroke-dasharray="3 3"');
+ s+=`<text x="${X(520)}" y="${Y(100*boudouardCO(520+273.15,1))+14}" font-size="11" fill="#3a9d5d">Boudouard 1 atm</text><text x="${X(640)}" y="${Y(100*boudouardCO(640+273.15,pBd))-6}" font-size="11" fill="#3a9d5d">at p(CO+CO₂) = ${f(pBd,2)} atm</text>`;
+ // gas path
+ let info='Run the simulator to draw the gas path.';
+ if(BGV.path&&L&&L.a&&L.a.pts){const a=L.a,o=L.o,zE=a.full&&a.lz?a.lz.zMelt2:a.end.z;const P=a.pts.filter(q=>!q.lower&&q.z<=zE+0.01&&q.t>=T0-50);
+  let dC='',dH='';for(const q of P){const c=100*q.CO/(q.CO+q.CO2),h=q.H2+q.H2O>1e-6?100*q.H2/(q.H2+q.H2O):NaN;const x=X(Math.max(T0,Math.min(T1,q.t)));dC+=(dC?'L':'M')+x.toFixed(1)+','+Y(c).toFixed(1);if(isFinite(h))dH+=(dH?'L':'M')+x.toFixed(1)+','+Y(h).toFixed(1)}
+  if(BGV.CO)s+=`<path d="${dC}" fill="none" stroke="#ff7417" stroke-width="3" stroke-linejoin="round"/>`;
+  if(BGV.H2)s+=`<path d="${dH}" fill="none" stroke="#ff7417" stroke-width="2" stroke-dasharray="6 4" opacity=".75"/>`;
+  if(BGV.CO){let last=-9;for(const q of P){if(q.z-last>=4&&q.t>=T0){last=q.z;const c=100*q.CO/(q.CO+q.CO2);s+=`<circle cx="${X(q.t)}" cy="${Y(c)}" r="3" fill="#ff7417"/><text x="${X(q.t)+5}" y="${Y(c)-5}" font-size="10" fill="#ff7417">${f(q.z,0)} m</text>`}}
+   const w=a.end;const qw=P.find(q=>q.z>=w.z)||P[P.length-1];const cw=100*qw.CO/(qw.CO+qw.CO2);
+   s+=`<circle cx="${X(qw.t)}" cy="${Y(cw)}" r="6" fill="none" stroke="#ff7417" stroke-width="2"/><text x="${X(qw.t)-8}" y="${Y(cw)+20}" font-size="11" text-anchor="end" fill="#ff7417">W point (model)</text>`;
+   const Kw=EQ.CO[2](o.TW+273.15),cr=100*(1-o.omega*Kw/(1+Kw));
+   s+=`<rect x="${X(o.TW)-5}" y="${Y(cr)-5}" width="10" height="10" fill="none" stroke="var(--ink)" stroke-width="1.5"/><text x="${X(o.TW)+9}" y="${Y(cr)+14}" font-size="11" fill="var(--ink)">Rist W (${f(o.TW)} °C, ω = ${f(o.omega,2)})</text>`;
+   const dd=cw-pc(EQ.CO[2](qw.t+273.15));
+   info=`<h3>Gas path in this run</h3><p>Gas leaves the raceway at 100% CO and becomes poorer in CO as it rises. At the model's W point (${f(w.z,1)} m below the stockline, ${f(qw.t)} °C) the gas holds ${f(cw,1)}% CO, ${f(dd,1)} points above the FeO/Fe line. Rist assumes ${f(cr,1)}% CO at ${f(o.TW)} °C. At the stockline the gas is down to ${f(100*P[0].CO/(P[0].CO+P[0].CO2),1)}% CO.</p><p>The dashed orange line is the H₂ share of H₂ + H₂O along the same path.</p>`}}
+ s+=`<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="none" stroke="var(--mute)"/>`;
+ sv.innerHTML=s;$('bgInfo').innerHTML=info}
+for(const [id,k] of [['bgCO','CO'],['bgH2','H2'],['bgPath','path']]){const b=document.getElementById(id);if(b)b.onclick=()=>{BGV[k]=!BGV[k];b.classList.toggle('on',BGV[k]);b.setAttribute('aria-pressed',BGV[k]);drawBG()}}
+
+// ---------- pellet USCM ----------
+const PEL={mode:'F',res:null,k:1,playing:false};
+const PCOL={Fe:'#b8bec6',FeO:'#7a5236',M:'#2e2f33',H:'#b5452b'};
+function pelRun(){const dp=+$('pd').value/1000;$('pdv').textContent=f(+$('pd').value,1);
+ if(PEL.mode==='F'){const L=LAST;if(!L||!L.a||!L.a.pts){PEL.res=null;return}const u=uscmPath(L.o,L.r,L.a,{dp});PEL.res={kind:'F',out:u.out,tEnd:u.tEnd,zEnd:u.zEnd}}
+ else{let co=+$('lCO').value,co2=+$('lCO2').value,h2=+$('lH2').value;if(co+co2+h2>100){h2=Math.max(0,100-co-co2);$('lH2').value=h2}
+  for(const [i,v] of [['lT',''],['lCO',''],['lCO2',''],['lH2',''],['lt','']])$(i+'v').textContent=$(i).value;
+  const tK=+$('lT').value+273.15,tm=+$('lt').value/60,st={t:tK,T:tK,P:1,u:0.5,x:co/100,y:co2/100,w:h2/100,v:0};
+  PEL.res={kind:'L',out:uscm(()=>st,tm,{dp,dtOut:tm/300}),tEnd:tm}}
+ drawPelChart();pelShow()}
+function pelAt(){const R=PEL.res;if(!R)return null;const o=R.out,k=Math.min(o.length-1,Math.round(PEL.k*(o.length-1)));return o[k]}
+function pelShow(){const q=pelAt(),sv=$('pPel');if(!q){sv.innerHTML='';return}
+ const c=150,rp=130,r=[q.X3,q.X2,q.X1].map(v=>rp*Math.cbrt(Math.max(0,1-v)));
+ let s=`<defs><radialGradient id="shine" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;
+ s+=`<circle cx="${c}" cy="${c}" r="${rp}" fill="${PCOL.Fe}"/>`;
+ if(r[0]>0.3)s+=`<circle cx="${c}" cy="${c}" r="${r[0]}" fill="${PCOL.FeO}"/>`;
+ if(r[1]>0.3)s+=`<circle cx="${c}" cy="${c}" r="${r[1]}" fill="${PCOL.M}"/>`;
+ if(r[2]>0.3)s+=`<circle cx="${c}" cy="${c}" r="${r[2]}" fill="${PCOL.H}"/>`;
+ s+=`<circle cx="${c}" cy="${c}" r="${rp}" fill="url(#shine)" stroke="var(--ink)" stroke-width="1.5"/>`;
+ sv.innerHTML=s;
+ const fr=[['Fe',q.X3,PCOL.Fe],['FeO',q.X2-q.X3,PCOL.FeO],['Fe₃O₄',q.X1-q.X2,PCOL.M],['Fe₂O₃',1-q.X1,PCOL.H]];
+ $('pBar').innerHTML=fr.map(([n,v,col])=>`<span title="${n} ${f(100*v,1)}%" style="width:${Math.max(0,100*v)}%;background:${col}"></span>`).join('');
+ const st=q.st;let rd=`<div>Reduction degree R</div><b>${f(100*q.R,1)}%</b><div>Fe / FeO / Fe₃O₄ / Fe₂O₃</div><b>${fr.map(x=>f(100*Math.max(0,x[1]),0)).join(' / ')}%</b>`;
+ if(PEL.res.kind==='F')rd+=`<div>Depth below stockline</div><b>${f(st.z,1)} m</b><div>Time in furnace</div><b>${f(q.tau,2)} h</b><div>Burden temperature</div><b>${f(st.t-273.15)} °C</b><div>Gas CO / CO₂ / H₂</div><b>${f(100*st.x,1)} / ${f(100*st.y,1)} / ${f(100*st.w,1)}%</b><div>Shaft model f<sub>s</sub> (burden average)</div><b>${f(st.fs,3)}</b>`;
+ else rd+=`<div>Time</div><b>${f(q.tau*60,1)} min</b>`;
+ $('pRd').innerHTML=rd;
+ const cur=$('pCur');if(cur){const x=PEL.cx(PEL.res.kind==='F'?st.z:q.tau*60);cur.setAttribute('x1',x);cur.setAttribute('x2',x)}}
+function drawPelChart(){const R=PEL.res,sv=$('pX');if(!R){sv.innerHTML='';$('pNote').textContent='Run the simulator first.';return}
+ const W=640,H=360,ml=50,mr=16,mt=16,mb=44,pw=W-ml-mr,ph=H-mt-mb,F=R.kind==='F',xmax=F?R.zEnd:R.tEnd*60;
+ const X=v=>ml+v/xmax*pw,Y=v=>mt+(1-v)*ph;PEL.cx=X;
+ let s='';for(let v=0;v<=1.0001;v+=0.2)s+=`<line x1="${ml}" x2="${ml+pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="0.5"/><text x="${ml-6}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="var(--mute)">${f(v,1)}</text>`;
+ const step=F?(xmax>20?5:2):(xmax>120?30:xmax>40?10:5);for(let v=0;v<=xmax+1e-9;v+=step)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${mt}" y2="${mt+ph}" stroke="var(--line)" stroke-width="0.5"/><text x="${X(v)}" y="${mt+ph+16}" font-size="11" text-anchor="middle" fill="var(--mute)">${f(v,0)}</text>`;
+ s+=`<text x="${ml+pw/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--ink)">${F?'Depth below stockline, m (to the start of melting)':'Time, min'}</text>`;
+ const xv=q=>F?q.st.z:q.tau*60,pth=(k,st)=>`<path d="${R.out.map((q,i)=>(i?'L':'M')+X(xv(q)).toFixed(1)+','+Y(q[k]).toFixed(1)).join('')}" fill="none" ${st}/>`;
+ s+=pth('X1',`stroke="${PCOL.H}" stroke-width="1.5"`)+pth('X2',`stroke="${PCOL.M}" stroke-width="1.5"`)+pth('X3',`stroke="${PCOL.FeO}" stroke-width="1.5"`)+pth('R','stroke="#ff7417" stroke-width="3"');
+ if(F)s+=`<path d="${R.out.map((q,i)=>(i?'L':'M')+X(q.st.z).toFixed(1)+','+Y(q.st.fs).toFixed(1)).join('')}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+ const lab=[['R (reduction degree)','#ff7417'],['X₁ Fe₂O₃→Fe₃O₄',PCOL.H],['X₂ Fe₃O₄→FeO',PCOL.M],['X₃ FeO→Fe',PCOL.FeO]];if(F)lab.push(['shaft model f_s','var(--mute)']);
+ lab.forEach(([t,c],i)=>{s+=`<line x1="${ml+10}" x2="${ml+30}" y1="${mt+14+i*16}" y2="${mt+14+i*16}" stroke="${c}" stroke-width="3"/><text x="${ml+36}" y="${mt+18+i*16}" font-size="11" fill="var(--ink)">${t}</text>`});
+ s+=`<line id="pCur" x1="0" x2="0" y1="${mt}" y2="${mt+ph}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2 2"/><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="none" stroke="var(--mute)"/>`;
+ sv.innerHTML=s;
+ const o=R.out,when=v=>{const q=o.find(q=>q.R>=v);return q?q:null},q50=when(0.5),q90=when(0.9),qe=o[o.length-1];
+ $('pNote').textContent=F?`A ${f(+$('pd').value,1)} mm hematite pellet takes ${f(R.tEnd,1)} h to reach the start of melting at ${f(R.zEnd,1)} m. It is 50% reduced at ${q50?f(q50.st.z,1)+' m':'–'}, 90% at ${q90?f(q90.st.z,1)+' m':'–'}, and ${f(100*qe.R,1)}% when it starts to melt; the rest is reduced as molten FeO (R₃).`
+  :`50% reduced after ${q50?f(q50.tau*60,0)+' min':'–'}, 90% after ${q90?f(q90.tau*60,0)+' min':'–'}; ${f(100*qe.R,1)}% at the end.`}
+function pelMode(m){PEL.mode=m;$('pmF').classList.toggle('on',m==='F');$('pmL').classList.toggle('on',m==='L');$('pmF').setAttribute('aria-pressed',m==='F');$('pmL').setAttribute('aria-pressed',m==='L');$('pLab').hidden=m!=='L';PEL.k=1;$('pScr').value=1000;pelRun()}
+$('pmF').onclick=()=>pelMode('F');$('pmL').onclick=()=>pelMode('L');
+for(const id of ['lT','lCO','lCO2','lH2','lt','pd'])$(id).addEventListener('input',()=>{clearTimeout(PEL.tm);PEL.tm=setTimeout(pelRun,60)});
+$('pScr').addEventListener('input',e=>{PEL.k=+e.target.value/1000;pelShow()});
+$('pPlay').onclick=()=>{PEL.playing=!PEL.playing;$('pPlay').textContent=PEL.playing?'❚❚ Pause':'▶ Play';$('pPlay').setAttribute('aria-pressed',PEL.playing);if(PEL.playing){if(PEL.k>=1)PEL.k=0;const t0=performance.now(),k0=PEL.k;const step=now=>{if(!PEL.playing)return;PEL.k=Math.min(1,k0+(now-t0)/9000);$('pScr').value=Math.round(PEL.k*1000);pelShow();if(PEL.k<1)requestAnimationFrame(step);else{PEL.playing=false;$('pPlay').textContent='▶ Play';$('pPlay').setAttribute('aria-pressed',false)}};requestAnimationFrame(step)}};
+
+function renderTex(){if(!window.katex)return;document.querySelectorAll('.eq.tex').forEach(el=>{if(el.dataset.done)return;const src=el.textContent;try{katex.render(src,el,{displayMode:true,throwOnError:false});el.dataset.done=1}catch(e){}})}
+window.addEventListener('load',renderTex);
 function zoneText(i){const L=LAST;if(!L||!L.a)return '';const G=L.r.G,a=L.a,o=L.o,r=L.r,yW=G.H-a.end.z;
  const T={lumpy:`From the stockline down to the W point (${f(a.end.z,1)} m below it): solid layers of sinter, pellet, lump ore and coke. Gas reduces hematite to wüstite here. The model reaches the W point at ${f(a.end.t)} °C.`,
   trz:`The stretch where gas and burden temperatures are nearly equal. In this run it lies about ${a.trz?f(a.trz.z1,1)+'–'+f(a.trz.z2,1)+' m':'–'} below the stockline, near ${a.trz?f(a.trz.T):'–'} °C. Rist's W point sits at its lower end.`,
